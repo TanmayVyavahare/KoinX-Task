@@ -1,23 +1,32 @@
 import React, { useState } from 'react'
 import HoldingRow from './HoldingRow'
 
-export default function HoldingsTable({ holdings, selected, onToggleRow, onToggleAll, sortField, sortDirection, onSort }) {
+export default function HoldingsTable({ 
+  holdings, 
+  selected, 
+  onToggleRow, 
+  onToggleAll, 
+  sortField, 
+  sortDirection, 
+  onSort 
+}) {
   const [expanded, setExpanded] = useState(false)
   const allSelected = selected.size === holdings.length && holdings.length > 0
+  const visibleHoldings = expanded ? holdings : holdings.slice(0, 4)
 
   function SortHeader({ label, field, alignClass = 'text-right' }) {
     const isActive = sortField === field
     return (
-      <th className={`px-4 py-3 ${alignClass}`}>
+      <th className={`py-4 px-4 ${alignClass}`}>
         <button
           onClick={() => onSort(field)}
-          className={`group inline-flex items-center gap-1.5 focus:outline-none hover:text-slate-800 dark:hover:text-white transition-colors duration-150 cursor-pointer ${
+          className={`group inline-flex items-center gap-1.5 focus:outline-none hover:text-slate-750 dark:hover:text-white transition-colors duration-150 cursor-pointer ${
             alignClass === 'text-right' ? 'flex-row-reverse justify-start' : 'justify-start'
-          } ${isActive ? 'text-blue-600 dark:text-blue-400 font-extrabold' : 'text-slate-500 dark:text-slate-400'}`}
+          } ${isActive ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}
         >
           <span>{label}</span>
           <span className={`text-[9px] transition-all duration-150 ${
-            isActive ? 'opacity-100 text-blue-600 dark:text-blue-400' : 'opacity-0 group-hover:opacity-50 text-slate-500 dark:text-slate-400'
+            isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-50'
           }`}>
             {isActive && sortDirection === 'asc' ? '▲' : '▼'}
           </span>
@@ -26,43 +35,62 @@ export default function HoldingsTable({ holdings, selected, onToggleRow, onToggl
     )
   }
 
-  // Slice list to top 4 unless expanded
-  const visibleHoldings = expanded ? holdings : holdings.slice(0, 4)
+  function SortHeaderWithSubtext({ label, subtext, field }) {
+    const isActive = sortField === field
+    return (
+      <th className="py-4 px-4 text-right">
+        <button
+          onClick={() => onSort(field)}
+          className="group inline-flex flex-col items-end focus:outline-none hover:text-slate-750 dark:hover:text-white transition-colors duration-150 cursor-pointer w-full"
+        >
+          <div className={`inline-flex items-center gap-1.5 ${
+            isActive ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-slate-550 dark:text-slate-400 font-semibold'
+          }`}>
+            <span>{label}</span>
+            <span className={`text-[9px] transition-all duration-150 ${
+              isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-50'
+            }`}>
+              {isActive && sortDirection === 'asc' ? '▲' : '▼'}
+            </span>
+          </div>
+          <div className="text-[10px] text-slate-450 dark:text-slate-500 font-normal mt-0.5 leading-none">
+            {subtext}
+          </div>
+        </button>
+      </th>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-[#0f172a]/60 backdrop-blur-xl p-6 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-[0_4px_25px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_30px_rgba(0,0,0,0.3)] transition-colors duration-300">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white transition-colors duration-300">Asset Holdings</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 transition-colors duration-300">Select assets to simulate Tax Loss Harvesting. Click headers to sort.</p>
-          </div>
-          <div className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-300">
-            {holdings.length} Assets Listed
-          </div>
-        </div>
+      <h3 className="text-xl font-bold text-slate-900 dark:text-white pl-1 mt-6">
+        Holdings
+      </h3>
 
+      <div className="bg-white dark:bg-[#12131a] rounded-2xl border border-slate-200 dark:border-[#1e202c] shadow-sm dark:shadow-2xl overflow-hidden transition-all duration-300">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] table-auto border-collapse">
             <thead>
-              <tr className="text-xs font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80 pb-3 transition-colors duration-300">
-                <th className="px-4 py-3 text-center w-10">
+              <tr className="text-xs border-b border-slate-200 dark:border-[#1e202c]">
+                <th className="py-4 pl-5 text-left w-12">
                   <input 
                     type="checkbox" 
                     checked={allSelected} 
                     onChange={onToggleAll}
-                    className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-500 focus:ring-blue-500/30 w-4 h-4 cursor-pointer" 
+                    className="w-4 h-4 rounded border-slate-350 dark:border-slate-600 bg-transparent text-blue-500 focus:ring-0 focus:ring-offset-0 cursor-pointer" 
                   />
                 </th>
+                
                 <SortHeader label="Asset" field="coin" alignClass="text-left" />
-                <SortHeader label="Holdings / Avg Buy Price" field="holdings" />
+                <SortHeaderWithSubtext label="Holdings" subtext="Avg Buy Price" field="holdings" />
                 <SortHeader label="Current Price" field="currentPrice" />
-                <SortHeader label="Short-Term Gain" field="stcg" />
-                <SortHeader label="Long-Term Gain" field="ltcg" />
+                <SortHeader label="Short-Term" field="stcg" />
+                <SortHeader label="Long-Term" field="ltcg" />
                 <SortHeader label="Amount to Sell" field="amountToSell" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/50">
+            
+            <tbody className="divide-y divide-slate-100 dark:divide-[#1e202c]">
               {visibleHoldings.map(({ h, originalIndex }) => (
                 <HoldingRow
                   key={originalIndex}
@@ -78,10 +106,10 @@ export default function HoldingsTable({ holdings, selected, onToggleRow, onToggl
       </div>
 
       {holdings.length > 4 && (
-        <div className="flex justify-center">
+        <div className="flex justify-center mt-4">
           <button
             onClick={() => setExpanded(prev => !prev)}
-            className="text-xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-5 py-2.5 rounded-lg hover:bg-blue-500/20 hover:border-blue-500/40 hover:shadow-[0_0_15px_rgba(59,130,246,0.15)] transition-all duration-150 focus:outline-none flex items-center gap-2"
+            className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-5 py-2.5 rounded-xl hover:bg-blue-500/20 hover:border-blue-500/40 transition-all duration-150 focus:outline-none flex items-center gap-2 cursor-pointer"
           >
             <span>
               {expanded ? 'Show Less' : `Show More (${holdings.length - 4} more)`}

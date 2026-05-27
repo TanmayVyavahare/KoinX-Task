@@ -37,51 +37,11 @@ export default function App() {
     setLoading(true)
     Promise.all([fetchHoldings(), fetchCapitalGains()])
       .then(([h, cg]) => {
-        // Sort holdings logically: assets with largest losses first
-        const sorted = [...h].sort((a, b) => {
-          const gainA = (a.stcg?.gain || 0) + (a.ltcg?.gain || 0)
-          const gainB = (b.stcg?.gain || 0) + (b.ltcg?.gain || 0)
-          return gainA - gainB
-        })
-        setHoldings(sorted)
+        setHoldings(h)
         setCapitalGains(cg)
       })
       .finally(() => setLoading(false))
   }, [])
-
-  const sortedHoldings = useMemo(() => {
-    if (!holdings) return []
-    // Map holdings to include their original unsorted index so selection toggling remains stable
-    const mapped = holdings.map((h, index) => ({ h, originalIndex: index }))
-
-    mapped.sort((a, b) => {
-      const getVal = x => {
-        if (sortField === 'coin') return x.h.coin
-        if (sortField === 'holdings') return x.h.totalHolding
-        if (sortField === 'currentPrice') return x.h.currentPrice
-        if (sortField === 'stcg') return x.h.stcg.gain
-        if (sortField === 'ltcg') return x.h.ltcg.gain
-        if (sortField === 'amountToSell') return selected.has(x.originalIndex) ? x.h.totalHolding : -1
-        return (x.h.stcg?.gain || 0) + (x.h.ltcg?.gain || 0)
-      }
-
-      const valA = getVal(a)
-      const valB = getVal(b)
-      const comparison = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB
-      return sortDirection === 'asc' ? comparison : -comparison
-    })
-
-    return mapped
-  }, [holdings, sortField, sortDirection, selected])
-
-  const handleSort = field => {
-    if (sortField === field) {
-      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortField(field)
-      setSortDirection(field === 'coin' ? 'asc' : 'desc')
-    }
-  }
 
   const pre = useMemo(() => capitalGains ? calculateGains(capitalGains.stcg, capitalGains.ltcg) : null, [capitalGains])
 
@@ -90,7 +50,6 @@ export default function App() {
     const st = { ...capitalGains.stcg }
     const lt = { ...capitalGains.ltcg }
 
-    // for each selected holding, update profits/losses according to sign
     selected.forEach((idx) => {
       const h = holdings[idx]
       if (!h) return
@@ -121,8 +80,43 @@ export default function App() {
     prev.size === holdings.length ? new Set() : new Set(holdings.map((_, i) => i))
   )
 
+  const handleSort = field => {
+    if (sortField === field) {
+      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortField(field)
+      setSortDirection(field === 'coin' ? 'asc' : 'desc')
+    }
+  }
+
+  const sortedHoldingsList = useMemo(() => {
+    if (!holdings) return []
+    const mapped = holdings.map((h, index) => ({ h, originalIndex: index }))
+
+    if (sortField === 'default') return mapped
+
+    mapped.sort((a, b) => {
+      const getVal = x => {
+        if (sortField === 'coin') return x.h.coin
+        if (sortField === 'holdings') return x.h.totalHolding
+        if (sortField === 'currentPrice') return x.h.currentPrice
+        if (sortField === 'stcg') return x.h.stcg.gain
+        if (sortField === 'ltcg') return x.h.ltcg.gain
+        if (sortField === 'amountToSell') return selected.has(x.originalIndex) ? x.h.totalHolding : -1
+        return (x.h.stcg?.gain || 0) + (x.h.ltcg?.gain || 0)
+      }
+
+      const valA = getVal(a)
+      const valB = getVal(b)
+      const comparison = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB
+      return sortDirection === 'asc' ? comparison : -comparison
+    })
+
+    return mapped
+  }, [holdings, sortField, sortDirection, selected])
+
   return (
-    <div className="min-h-screen p-6 md:p-8 bg-slate-50 text-slate-800 dark:bg-[#080d1a] dark:text-slate-100 antialiased selection:bg-blue-500/30 transition-colors duration-300">
+    <div className="min-h-screen p-6 md:p-8 bg-slate-50 dark:bg-[#08090c] text-slate-800 dark:text-[#f8fafc] antialiased selection:bg-blue-500/30 transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-6">
         <Header isDark={isDark} onToggleTheme={() => setIsDark(d => !d)} />
 
@@ -133,13 +127,13 @@ export default function App() {
         ) : (
           <>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <SummaryCard type="pre" title="Pre-Harvesting Card" data={pre} />
-              <SummaryCard type="post" title="After Harvesting Card" data={post} highlight savings={savings} />
+              <SummaryCard type="pre" title="Pre Harvesting" data={pre} />
+              <SummaryCard type="post" title="After Harvesting" data={post} savings={savings} />
             </div>
 
             <div className="bg-transparent">
               <HoldingsTable
-                holdings={sortedHoldings}
+                holdings={sortedHoldingsList}
                 selected={selected}
                 onToggleRow={toggleRow}
                 onToggleAll={toggleSelectAll}
